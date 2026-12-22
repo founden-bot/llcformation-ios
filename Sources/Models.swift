@@ -6,10 +6,16 @@ enum Entity: String, Codable, CaseIterable, Identifiable {
     var short: String { self == .llc ? "LLC" : "C corporation" }
 }
 
-struct Choice: Equatable {
+struct Choice: Codable, Equatable {
     var state: String
     var entity: Entity
     var hasSSN: Bool
+
+    /// The company the reader last priced, so the app opens on it again.
+    static var last: Choice? {
+        get { UserDefaults.standard.data(forKey: "choice.v1").flatMap { try? JSONDecoder().decode(Choice.self, from: $0) } }
+        set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "choice.v1") }
+    }
 }
 
 struct FeeLine: Codable, Hashable {

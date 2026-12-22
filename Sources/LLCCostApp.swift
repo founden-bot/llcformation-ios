@@ -22,7 +22,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { CostView(start: Launch.choice, detail: Launch.openService) }
+            NavigationStack { CostView(start: Launch.choice, detail: Launch.openService, remembers: true) }
                 .tabItem { Label("Cost", systemImage: "dollarsign.circle") }
                 .tag(AppTab.cost)
             NavigationStack { CompareView() }
@@ -72,7 +72,8 @@ enum Launch {
         }
     }
     static var choice: Choice {
-        Choice(state: value("-state") ?? "WY", entity: args.contains("-corp") ? .corp : .llc, hasSSN: args.contains("-ssn"))
+        if value("-state") == nil, let last = Choice.last { return last }
+        return Choice(state: value("-state") ?? "WY", entity: args.contains("-corp") ? .corp : .llc, hasSSN: args.contains("-ssn"))
     }
     static var showServices: Bool { args.contains("-services") }
     static var openService: Bool { args.contains("-service") }

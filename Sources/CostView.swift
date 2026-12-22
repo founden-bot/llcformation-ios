@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 enum OfferOrder: String, CaseIterable, Identifiable {
@@ -11,11 +12,15 @@ struct CostView: View {
     @State private var order: OfferOrder = .best
     @State private var picking = false
     @State private var opened: ServiceOffer?
+    @AppStorage("billsRead") private var billsRead = 0
+    @Environment(\.requestReview) private var requestReview
     private let openFirst: Bool
+    private let remembers: Bool
 
-    init(start: Choice, detail: Bool = false) {
+    init(start: Choice, detail: Bool = false, remembers: Bool = false) {
         _choice = State(initialValue: start)
         openFirst = detail
+        self.remembers = remembers
     }
 
     private var offers: [ServiceOffer] {
@@ -52,8 +57,19 @@ struct CostView: View {
             if openFirst, opened == nil { opened = offers.first }
         }
         .sheet(isPresented: $picking) { StatePicker(selected: $choice.state) }
-        .sheet(item: $opened) { offer in
+        .sheet(item: $opened, onDismiss: billClosed) { offer in
             ServiceDetail(offer: offer, company: companyName)
+        }
+        .onChange(of: choice) { if remembers { Choice.last = $0 } }
+    }
+
+    /// Someone who compared three services has seen what the app does: the one moment it asks for a rating.
+    private func billClosed() {
+        billsRead += 1
+        guard billsRead == 3 else { return }
+        Task { @MainActor in
+            await Task.yield()
+            requestReview()
         }
     }
 
