@@ -6,7 +6,7 @@ The iPhone app of [LLCformation.cc](https://llcformation.cc): what a US LLC or c
 - **Compare**: every state, lowest first, by the first year, each year after or five years. A state with a fee that is not confirmed is never ranked.
 - **Deadlines**: your companies' state filings and Form 5472, with reminders. Saved on the phone only.
 
-Native SwiftUI, iOS 16 and later, no third-party code, no accounts, no tracking.
+Native SwiftUI, iOS 16 and later, no third-party code, no accounts, no tracking. In 20 languages: the words are `store/words/<lang>.json`, and `make_strings.py` writes the app's strings from them.
 
 ## Data
 
@@ -20,3 +20,11 @@ Each state fee is read on the state's own pages and each service's price on the 
 ## Build
 
 `brew install xcodegen && swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png && xcodegen generate`, then open `LLCCost.xcodeproj`. Every push builds an unsigned `.ipa` and the App Store screenshots on GitHub Actions.
+
+## Release
+
+The next version waits on its own branch until Apple has put the one before it on sale (App Store Connect opens no new version while one is in review).
+
+1. Merge the branch into `main`. The push builds the app and its pictures (`build`) and walks through it in every language (`check`).
+2. From the release `build-<n>`: upload `LLCCost.ipa` to App Store Connect, and unpack every `store-<lang>.zip` into one folder.
+3. `python3 store/asc.py version 1.1`, then `update <folder>` (words, update notes and pictures of every language), `build <n>` once Apple has processed the upload, and `submit`.
