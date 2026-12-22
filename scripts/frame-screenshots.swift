@@ -8,16 +8,11 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let captions: [String: String] = [
-    "01": "What a US LLC costs,
-state by state",
-    "02": "Every service, priced
-for your company",
-    "03": "The whole bill,
-line by line",
-    "04": "All 50 states and DC,
-lowest first",
-    "05": "Never miss
-a filing deadline",
+    "01": "What a US LLC costs,\nstate by state",
+    "02": "Every service, priced\nfor your company",
+    "03": "The whole bill,\nline by line",
+    "04": "All 50 states and DC,\nlowest first",
+    "05": "Never miss\na filing deadline",
 ]
 let W = 1320, H = 2868
 let space = CGColorSpace(name: CGColorSpace.sRGB)!

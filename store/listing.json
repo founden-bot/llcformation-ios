@@ -1,0 +1,26 @@
+{
+  "name": "LLC Formation Cost by State",
+  "subtitle": "Start a US LLC, EIN, deadlines",
+  "keywords": "business,company,form,corporation,incorporate,registered,agent,nonresident,5472,annual,report,tax",
+  "promotionalText": "Forming in January? See what your LLC costs in every state, in its first year and each year after, and which service files it for the least.",
+  "description": "What does a US LLC really cost? Pick a state and see the whole bill: the filing fee, the yearly report and tax, a registered agent and the EIN, for the first year, each year after and five years.\n\nMade for founders forming a US company from anywhere, with or without a US Social Security number.\n\nCOST BY STATE\n- All 50 states and Washington, DC, for an LLC or a C corporation\n- Every line of the state's bill, and when its yearly filing is due\n- A fee that is not confirmed says so and is left out of the total\n\nCOMPARE THE SERVICES\n- Formation services side by side for your exact company, each with its own first-year and yearly total\n- The full bill behind each total: state fees, plan, registered agent and EIN\n- Sort by best options, first year or each year after\n\nRANK EVERY STATE\n- Lowest first by first year, each year after or five years\n- States with an unconfirmed cost are listed apart, never ranked\n\nNEVER MISS A DEADLINE\n- Save your companies and their filing dates\n- Reminders a month before, a week before and on the day\n- Form 5472 dates for a foreign-owned LLC\n- A short checklist for after you form it: EIN, business account, US address\n\nWorks offline. No account, no ads, no tracking: your companies stay on your iPhone.\n\nState fees are read on each state's own pages, and each service's price on the service's own page. Prices can change, so check the state's or the service's page before you pay. You form the company with the state or with the service you choose, outside the app. Some of the links are from our partners. We might earn a commission if you click one.\n\nLLCformation.cc is an independent comparison. It is not a government agency and is not affiliated with one, and it is not a law firm, an accountant or a registered agent. Nothing in the app is legal or tax advice.",
+  "supportUrl": "https://llcformation.cc/contact",
+  "marketingUrl": "https://llcformation.cc",
+  "privacyPolicyUrl": "https://llcformation.cc/legal/privacy",
+  "copyright": "2026 O-mega Enterprise, Inc.",
+  "reviewNotes": "No account or sign-in is needed.\n\nWhat it does: pick a state, an LLC or a C corporation, and whether you have a US Social Security number. The app adds up the state's fees and lists formation services with their own totals. The Compare tab ranks all states. The Deadlines tab saves companies on the device and schedules local notifications (permission is asked only when a company with reminders is saved).\n\nWhere the data comes from: state fees are read on each state's official pages, service prices on each service's own pages. The app carries a full copy and refreshes it from our public feed, https://llcformation.cc/api/v1/formation-costs. We are not a government agency and the app says so in the About tab.\n\nPurchases: nothing is sold in the app. Forming a company is a real-world service bought outside the app from the state or from the service; 'Start with ...' opens that service's page on our site, llcformation.cc, in Safari.\n\nPrivacy: the app collects no data.",
+  "locales": {
+    "en-GB": {
+      "keywords": "limited,company,usa,business,register,incorporate,corporation,agent,nonresident,5472,tax,annual,fees",
+      "promotionalText": "Forming in January? See what your LLC costs in every state, in its first year and each year after, and which service files it for the least."
+    },
+    "en-CA": {
+      "keywords": "usa,business,incorporate,corporation,company,register,agent,nonresident,5472,tax,annual,report,fee",
+      "promotionalText": "Forming in January? See what your LLC costs in every state, in its first year and each year after, and which service files it for the least."
+    },
+    "en-AU": {
+      "keywords": "usa,american,company,register,business,incorporate,corporation,agent,nonresident,5472,tax,annual",
+      "promotionalText": "Forming in January? See what your LLC costs in every state, in its first year and each year after, and which service files it for the least."
+    }
+  }
+}
