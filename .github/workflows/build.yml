@@ -2,7 +2,7 @@ name: build
 on:
   push:
     branches: [main]
-    paths-ignore: ["store/**", "README.md"]
+    paths-ignore: ["store/**", "README.md", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
   workflow_dispatch:
 permissions:
   contents: write

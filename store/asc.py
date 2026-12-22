@@ -8,7 +8,7 @@ Usage: asc.py <step> [args]   (FOUNDEN_BACKEND_URL, FOUNDEN_COMPANY_ID, FOUNDEN_
   screenshots <dir>       uploads the PNGs in <dir> (sorted; the release's store-*.png, captioned) to the 6.9"/6.7" iPhone slot of en-US
   build <build number>    attaches that processed build to version 1.0
   review                  review contact details (REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE in the environment) + notes
-  locales                 the English storefront listings beyond en-US (listing.json "locales"), each with its own keywords
+  locales                 the storefront listings beyond en-US (listing.json "locales"), each with its own keywords, and its own words where it has them
   submit                  submits version 1.0 for review
 The listing text lives in listing.json beside this file.
 """
@@ -182,7 +182,7 @@ def locales():
     _, info, version = ids()
     have_info = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appInfos/{info}/appInfoLocalizations")["data"]}
     for locale, extra in META.get("locales", {}).items():
-        info_attrs = {"name": META["name"], "subtitle": META["subtitle"], "privacyPolicyUrl": META["privacyPolicyUrl"]}
+        info_attrs = {"name": extra.get("name", META["name"]), "subtitle": extra.get("subtitle", META["subtitle"]), "privacyPolicyUrl": META["privacyPolicyUrl"]}
         if locale in have_info:
             call("PATCH", f"v1/appInfoLocalizations/{have_info[locale]}", {"data": {"type": "appInfoLocalizations", "id": have_info[locale], "attributes": info_attrs}})
         else:
@@ -190,7 +190,7 @@ def locales():
                  "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info}}}}})
         # Apple adds the version text of a language itself once its app name exists, so it is read after that.
         have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"]}
-        ver_attrs = {"description": META["description"], "keywords": extra["keywords"],
+        ver_attrs = {"description": extra.get("description", META["description"]), "keywords": extra["keywords"],
                      "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": META["marketingUrl"]}
         if locale in have_ver:
             call("PATCH", f"v1/appStoreVersionLocalizations/{have_ver[locale]}", {"data": {"type": "appStoreVersionLocalizations", "id": have_ver[locale], "attributes": ver_attrs}})
@@ -202,11 +202,14 @@ def locales():
 
 def submit():
     app, _, version = ids()
-    sub = call("POST", "v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+    # A submission Apple refused (a form still open) stays there empty, and a second one cannot be made beside it.
+    waiting = call("GET", f"v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
+    sub = waiting[0] if waiting else call("POST", "v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
           "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
-    call("POST", "v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
-        "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
-        "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version}}}}})
+    if not call("GET", f"v1/reviewSubmissions/{sub['id']}/items")["data"]:
+        call("POST", "v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version}}}}})
     done = call("PATCH", f"v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
     print("submitted", sub["id"], done["data"]["attributes"].get("state"))
 

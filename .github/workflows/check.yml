@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/**", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  walk:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: ./scripts/select-xcode.sh
+      - name: Project
+        run: |
+          brew install xcodegen
+          swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          xcodegen generate --spec project-tests.yml
+      - name: Walk through the app
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[x for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
+          c.sort(key=lambda x:("Pro Max" in x["name"], x["name"])); print(c[-1]["udid"])')
+          set -o pipefail
+          xcodebuild test -project LLCCostCheck.xcodeproj -scheme LLCCostCheck -destination "id=$DEVICE" \
+            -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|\*\* TEST" || true
+          grep -q "TEST SUCCEEDED" test.log
+      - name: Keep the pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/walk
+          xcrun xcresulttool export attachments --path build/walk.xcresult --output-path build/walk
+          cd build/walk && python3 - <<'P'
+          import json,os
+          for t in json.load(open("manifest.json")):
+              for a in t["attachments"]:
+                  n=a.get("suggestedHumanReadableName") or a["exportedFileName"]
+                  if n.endswith(".png"): os.rename(a["exportedFileName"], "walk-"+n.split("_")[0]+".png")
+          P
+          gh release create "check-${GITHUB_RUN_NUMBER}" walk-*.png --prerelease --title "Walk ${GITHUB_RUN_NUMBER}" --notes "The robot's pictures of the app's screens."
