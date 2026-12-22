@@ -103,7 +103,7 @@ struct CompanyView: View {
 
     private func steps(_ company: SavedCompany) -> [Step] {
         var out = [
-            Step(id: "ein", title: "Get its EIN, the US tax ID", text: "Free from the IRS with Form SS-4. Without a US Social Security number you apply by phone, fax or mail.", path: "/non-us-founders/ein-without-ssn"),
+            Step(id: "ein", title: "Get its EIN, the US tax ID", text: "Free from the IRS with Form SS-4. Without a US Social Security number you apply by fax or mail.", path: "/non-us-founders/ein-without-ssn"),
             Step(id: "bank", title: "Open a business account", text: "You need the EIN and the state's formation papers first.", path: "/non-us-founders/business-bank-account"),
             Step(id: "address", title: "Set up a US address", text: "A registered agent receives legal papers. Ordinary mail needs a mailing address of its own.", path: "/non-us-founders/us-business-address"),
         ]
