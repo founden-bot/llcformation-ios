@@ -1,0 +1,53 @@
+name: build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["store/**", "README.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: ./scripts/select-xcode.sh
+      - name: Tools
+        run: brew install xcodegen
+      - name: App icon
+        run: swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Project
+        run: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${GITHUB_RUN_NUMBER}\"/" project.yml
+          xcodegen generate
+      - name: Simulator build
+        run: |
+          set -o pipefail
+          xcodebuild -project LLCCost.xcodeproj -scheme LLCCost -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+            || { grep -E "error:|warning: .*(deprecated|never)" build.log | sort -u | head -60; tail -5 build.log; exit 1; }
+          grep -E "warning:" build.log | sort -u | head -20 || true
+      - name: Archive (unsigned)
+        run: |
+          xcodebuild -project LLCCost.xcodeproj -scheme LLCCost -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath build/LLCCost.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO | tail -5
+          mkdir -p build/Payload
+          cp -R build/LLCCost.xcarchive/Products/Applications/LLCCost.app build/Payload/
+          (cd build && zip -qry LLCCost.ipa Payload)
+          ls -la build/LLCCost.ipa build/Payload/LLCCost.app
+      - name: Screenshots
+        run: ./scripts/screenshots.sh
+      - name: Captioned App Store screenshots
+        run: |
+          swift scripts/frame-screenshots.swift build/screenshots build/store
+          for f in build/store/*.png; do mv "$f" "build/store/store-$(basename "$f")"; done
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${GITHUB_RUN_NUMBER}" build/LLCCost.ipa build/screenshots/*.png build/store/*.png \
+            Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png \
+            --title "Build ${GITHUB_RUN_NUMBER}" --notes "Unsigned iPhone build ${GITHUB_RUN_NUMBER} and its App Store screenshots."
