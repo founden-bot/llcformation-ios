@@ -2,8 +2,9 @@ import StoreKit
 import SwiftUI
 
 enum OfferOrder: String, CaseIterable, Identifiable {
-    case best = "Best options", yearOne = "First year", yearly = "After"
+    case best = "order_best", yearOne = "order_first", yearly = "order_after"
     var id: String { rawValue }
+    var title: String { L(rawValue) }
 }
 
 struct CostView: View {
@@ -50,7 +51,7 @@ struct CostView: View {
                 proxy.scrollTo("services", anchor: .top)
             }
         }
-        .navigationTitle(data.state(choice.state).map { "\($0.name) \(choice.entity == .llc ? "LLC" : "C corp")" } ?? "Cost")
+        .navigationTitle(data.state(choice.state).map { companyTitle($0.name, choice.entity) } ?? L("tab_cost"))
         .task { await data.refreshStates() }
         .task(id: choice.state) {
             await data.loadServices(choice.state)
@@ -74,14 +75,14 @@ struct CostView: View {
     }
 
     private var companyName: String {
-        "\(data.state(choice.state)?.name ?? "") \(choice.entity == .llc ? "LLC" : "C corp")"
+        companyTitle(data.state(choice.state)?.name ?? "", choice.entity)
     }
 
     private var chooser: some View {
         Section {
             Button { picking = true } label: {
                 HStack {
-                    Text("State")
+                    Text(L("state"))
                     Spacer()
                     Text(data.state(choice.state)?.name ?? choice.state).foregroundStyle(.secondary)
                     Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.secondary)
@@ -89,19 +90,19 @@ struct CostView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Choose another state")
-            Picker("Company", selection: $choice.entity) {
+            .accessibilityHint(L("choose_state"))
+            Picker(L("company_name"), selection: $choice.entity) {
                 ForEach(Entity.allCases) { Text($0.short).tag($0) }
             }
             .pickerStyle(.segmented)
-            Toggle("I have a US Social Security number", isOn: $choice.hasSSN)
+            Toggle(L("have_ssn"), isOn: $choice.hasSSN)
         }
     }
 
     private func servicesSection(_ state: USState) -> some View {
         Section {
-            Picker("Order", selection: $order) {
-                ForEach(OfferOrder.allCases) { Text($0.rawValue).tag($0) }
+            Picker(L("services_title"), selection: $order) {
+                ForEach(OfferOrder.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .id("services")
@@ -113,9 +114,9 @@ struct CostView: View {
                     .buttonStyle(.plain)
             }
         } header: {
-            Text("Services that form it for you")
+            Text(L("services_title"))
         } footer: {
-            Text("Each total is the state's fees plus the service's plan, a registered agent and the EIN. \(Brand.partnerLine) Best options lists first what you can start from here.")
+            Text(L("services_foot") + "\n" + L("partner_line"))
         }
     }
 }
@@ -129,52 +130,57 @@ struct StateCostSections: View {
 
     var body: some View {
         Section {
-            HStack(alignment: .top, spacing: 16) {
-                figure("First year", costs.yearOne)
-                figure("Each year after", costs.yearly)
-                figure("Five years", costs.fiveYears)
+            HStack(alignment: .bottom, spacing: 16) {
+                figure(L("first_year"), costs.yearOne)
+                figure(L("each_year_after"), costs.yearly)
+                figure(L("five_years"), costs.fiveYears)
             }
             .padding(.vertical, 4)
             ForEach(costs.lines, id: \.self) { line in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(line.label).font(.subheadline)
+                        Text(line.title).font(.subheadline)
                         Spacer(minLength: 12)
                         Text(usd(line.usd)).font(.subheadline.monospacedDigit())
                     }
-                    if let note = line.excluded ? (line.note ?? "Not in the totals") : line.note {
+                    if let note = line.remarks {
                         Text(note).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
             if let agentUsd {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Registered agent, if you need one").font(.subheadline)
+                    Text(L("agent_if_needed")).font(.subheadline)
                     Spacer(minLength: 12)
-                    Text("from \(usd(agentUsd)) a year").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(L("from_a_year", usd(agentUsd))).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
         } header: {
-            Text("What the state charges")
+            Text(L("state_charges"))
         } footer: {
-            Text(footnote)
+            if !footnote.isEmpty { Text(footnote) }
         }
-        Section("When it is due") {
+        Section {
             Text(costs.due).font(.subheadline)
+        } header: {
+            Text(L("when_due"))
+        } footer: {
+            if !Words.language.hasPrefix("en") { Text(L("state_words_english")) }
         }
     }
 
     private var footnote: String {
-        var words = "Read on the state's own pages. A report every two years counts at half in each year."
-        if costs.publication { words += " The state also requires a newspaper notice, whose price the newspaper sets, so it is not in these totals." }
-        else if !costs.complete { words += " A fee here is not confirmed yet, so the total leaves it out." }
-        return words
+        var words: [String] = []
+        if costs.everyTwoYears { words.append(L("foot_state")) }
+        if costs.publication { words.append(L("foot_newspaper")) } else if !costs.complete { words.append(L("foot_incomplete")) }
+        if let source = costs.sourceLine { words.append(source) }
+        return words.joined(separator: "\n")
     }
 
     private func figure(_ label: String, _ value: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(value == nil ? "n/a" : usd(value))
+            Text(value == nil ? "–" : usd(value))
                 .font(.title2.weight(.semibold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
@@ -189,18 +195,20 @@ struct OfferRow: View {
     var body: some View {
         HStack(spacing: 12) {
             ServiceLogo(offer: offer, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(offer.name).font(.body.weight(.semibold))
-                if let plan = offer.plan { Text(plan).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(offer.yearOne == nil ? "See bill" : usd(offer.yearOne)).font(.body.weight(.semibold).monospacedDigit())
-                if let yearly = offer.yearly {
-                    Text("then \(usd(yearly))/yr").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+            // The name shares its line with the short figure only, so a long "then $159 a year" never squeezes it.
+            VStack(spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(offer.name).font(.body.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(offer.yearOne == nil ? L("see_bill") : usd(offer.yearOne)).font(.body.weight(.semibold).monospacedDigit())
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(offer.plan ?? "").font(.footnote).foregroundStyle(.secondary).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    if let yearly = offer.yearly {
+                        Text(L("then_yearly", usd(yearly))).font(.footnote.monospacedDigit()).foregroundStyle(.secondary).layoutPriority(1)
+                    }
                 }
             }
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -244,37 +252,37 @@ struct ServiceDetail: View {
                         ServiceLogo(offer: offer, size: 56)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(offer.name).font(.title3.weight(.semibold))
-                            Text("\(offer.plan.map { "\($0), " } ?? "")\(company)").font(.subheadline).foregroundStyle(.secondary)
+                            Text([company, offer.plan].compactMap { $0 }.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
                 }
-                Section("First-year bill") {
+                Section(L("first_year_bill")) {
                     ForEach(offer.lines, id: \.self) { line in
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(alignment: .firstTextBaseline) {
-                                Text(line.label).font(.subheadline)
+                                Text(line.title(offer)).font(.subheadline)
                                 Spacer(minLength: 12)
-                                Text(line.included ? "Included" : usd(line.usd)).font(.subheadline.monospacedDigit())
+                                Text(line.included ? L("included") : usd(line.usd)).font(.subheadline.monospacedDigit())
                             }
-                            if let note = line.note, note != "Included" {
+                            if let note = line.remark {
                                 Text(note).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text("First year").font(.headline)
+                        Text(L("first_year")).font(.headline)
                         Spacer()
-                        Text(usd(offer.yearOne)).font(.headline.monospacedDigit())
+                        Text(offer.yearOne == nil ? L("no_total") : usd(offer.yearOne)).font(.headline.monospacedDigit())
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Each year after").font(.headline)
+                        Text(L("each_year_after")).font(.headline)
                         Spacer()
-                        Text(usd(offer.yearly)).font(.headline.monospacedDigit())
+                        Text(offer.yearly == nil ? L("no_total") : usd(offer.yearly)).font(.headline.monospacedDigit())
                     }
                 }
                 if !offer.gaps.isEmpty {
-                    Section("Not in the totals") {
+                    Section(L("not_in_totals")) {
                         ForEach(offer.gaps, id: \.self) { Text($0).font(.subheadline) }
                     }
                 }
@@ -283,7 +291,7 @@ struct ServiceDetail: View {
                 Button {
                     openURL(Brand.page(offer.path, from: offer.start ? "start" : "bill"))
                 } label: {
-                    Text(offer.start ? "Start with \(offer.name)" : "See its plans and prices")
+                    Text(offer.start ? L("start_with", offer.name) : L("see_plans"))
                         .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
@@ -291,9 +299,9 @@ struct ServiceDetail: View {
                 .padding(.horizontal, 20).padding(.vertical, 12)
                 .background(.bar)
             }
-            .navigationTitle("The full bill")
+            .navigationTitle(L("full_bill"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("ok")) { dismiss() } } }
         }
     }
 }
@@ -325,10 +333,11 @@ struct StatePicker: View {
                 }
                 .buttonStyle(.plain)
             }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a state")
-            .navigationTitle("Choose a state")
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: L("find_state"))
+            .keyboardType(.asciiCapable)
+            .navigationTitle(L("choose_state"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("cancel")) { dismiss() } } }
         }
     }
 }

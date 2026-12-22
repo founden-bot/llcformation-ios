@@ -47,7 +47,7 @@ final class CostData: ObservableObject {
         var parts = URLComponents(string: "https://llcformation.cc/api/v1/formation-costs")!
         if let state { parts.queryItems = [URLQueryItem(name: "state", value: state)] }
         var request = URLRequest(url: parts.url!, timeoutInterval: 20)
-        request.setValue("LLCformation-iOS/1.0 (cc.llcformation.app)", forHTTPHeaderField: "User-Agent")
+        request.setValue("LLCformation-iOS/1.1 (cc.llcformation.app)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard let (raw, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }

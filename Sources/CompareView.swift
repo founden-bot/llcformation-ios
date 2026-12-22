@@ -1,8 +1,9 @@
 import SwiftUI
 
 enum StateOrder: String, CaseIterable, Identifiable {
-    case yearOne = "First year", yearly = "Each year", five = "Five years"
+    case yearOne = "order_first", yearly = "order_yearly", five = "five_years"
     var id: String { rawValue }
+    var title: String { L(rawValue) }
     func figure(_ costs: StateCosts) -> Double? {
         switch self {
         case .yearOne: return costs.yearOne
@@ -39,26 +40,27 @@ struct CompareView: View {
         let open = found.filter { rank[$0.code] == nil }
         List {
             Section {
-                Picker("Company", selection: $entity) { ForEach(Entity.allCases) { Text($0.short).tag($0) } }.pickerStyle(.segmented)
-                Picker("Order", selection: $order) { ForEach(StateOrder.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                Picker(L("company_name"), selection: $entity) { ForEach(Entity.allCases) { Text($0.short).tag($0) } }.pickerStyle(.segmented)
+                Picker(L("lowest_first"), selection: $order) { ForEach(StateOrder.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented)
             } footer: {
-                Text("What each state itself charges: forming the company, its report and any tax owed whatever you earn.")
+                Text(L("compare_foot"))
             }
-            Section("Lowest first") {
+            Section(L("lowest_first")) {
                 ForEach(ranked) { row($0, rank: rank[$0.code]) }
             }
             if !open.isEmpty {
                 Section {
                     ForEach(open) { row($0, rank: nil) }
                 } header: {
-                    Text("Not ranked")
+                    Text(L("not_ranked"))
                 } footer: {
-                    Text("These states have a cost that is not confirmed here or is set by a newspaper, so their figure is lower than what you would pay.")
+                    Text(L("not_ranked_foot"))
                 }
             }
         }
-        .searchable(text: $search, prompt: "Find a state")
-        .navigationTitle("Every state")
+        .searchable(text: $search, prompt: L("find_state"))
+        .keyboardType(.asciiCapable)
+        .navigationTitle(L("every_state"))
         .navigationDestination(for: USState.self) { state in
             CostView(start: Choice(state: state.code, entity: entity, hasSSN: false))
         }

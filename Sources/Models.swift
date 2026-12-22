@@ -3,7 +3,7 @@ import Foundation
 enum Entity: String, Codable, CaseIterable, Identifiable {
     case llc, corp
     var id: String { rawValue }
-    var short: String { self == .llc ? "LLC" : "C corporation" }
+    var short: String { L(self == .llc ? "llc" : "corp") }
 }
 
 struct Choice: Codable, Equatable {
@@ -40,6 +40,13 @@ struct StateCosts: Codable, Hashable {
     let recurring: Bool
     let everyTwoYears: Bool
     let lines: [FeeLine]
+    /// The official websites its fees were read on, and the last day they were.
+    let sources: [String]?
+    let readOn: String?
+    var sourceLine: String? {
+        guard let sources, !sources.isEmpty, let readOn else { return nil }
+        return L("source_line", sources.joined(separator: ", "), longDate(readOn))
+    }
 }
 
 struct USState: Codable, Hashable, Identifiable {
@@ -60,6 +67,7 @@ struct Overview: Codable {
 }
 
 struct BillLine: Codable, Hashable {
+    let key: String?
     let label: String
     let usd: Double?
     let note: String?
@@ -98,7 +106,7 @@ struct StateServices: Codable {
 
 /// US dollars, with cents only when there are any.
 func usd(_ value: Double?) -> String {
-    guard let value else { return "Not confirmed" }
+    guard let value else { return L("not_confirmed") }
     let whole = value.rounded() == value
     return value.formatted(.currency(code: "USD").locale(Locale(identifier: "en_US")).precision(.fractionLength(whole ? 0 : 2)))
 }
@@ -109,9 +117,5 @@ func longDate(_ iso: String) -> String {
     reader.timeZone = TimeZone(identifier: "UTC")
     reader.dateFormat = "yyyy-MM-dd"
     guard let date = reader.date(from: iso) else { return iso }
-    let writer = DateFormatter()
-    writer.locale = Locale(identifier: "en_US")
-    writer.timeZone = TimeZone(identifier: "UTC")
-    writer.dateStyle = .long
-    return writer.string(from: date)
+    return written(date, zone: TimeZone(identifier: "UTC") ?? .current)
 }

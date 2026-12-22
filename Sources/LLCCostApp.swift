@@ -11,6 +11,8 @@ struct LLCCostApp: App {
                 .environmentObject(data)
                 .environmentObject(companies)
                 .tint(Brand.teal)
+                .environment(\.locale, Words.locale)
+                .environment(\.calendar, Words.gregorian)
         }
     }
 }
@@ -23,16 +25,16 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack { CostView(start: Launch.choice, detail: Launch.openService, remembers: true) }
-                .tabItem { Label("Cost", systemImage: "dollarsign.circle") }
+                .tabItem { Label(L("tab_cost"), systemImage: "dollarsign.circle") }
                 .tag(AppTab.cost)
             NavigationStack { CompareView() }
-                .tabItem { Label("Compare", systemImage: "list.number") }
+                .tabItem { Label(L("tab_compare"), systemImage: "list.number") }
                 .tag(AppTab.compare)
             NavigationStack { DeadlinesView() }
-                .tabItem { Label("Deadlines", systemImage: "calendar") }
+                .tabItem { Label(L("tab_deadlines"), systemImage: "calendar") }
                 .tag(AppTab.deadlines)
             NavigationStack { AboutView() }
-                .tabItem { Label("About", systemImage: "info.circle") }
+                .tabItem { Label(L("tab_about"), systemImage: "info.circle") }
                 .tag(AppTab.about)
         }
     }
@@ -42,7 +44,6 @@ enum Brand {
     /// The brand teal (#0E7490), used for buttons and the selected tab only; every word stays in the system's own ink.
     static let teal = Color(red: 0x0E / 255, green: 0x74 / 255, blue: 0x90 / 255)
     static let site = URL(string: "https://llcformation.cc")!
-    static let partnerLine = "Some of the links are from our partners. We might earn a commission if you click one."
 
     /// An address on llcformation.cc, marked as opened from this app.
     static func page(_ path: String, from place: String) -> URL {

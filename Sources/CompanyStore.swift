@@ -22,7 +22,7 @@ struct Deadline: Identifiable {
     let kind: Kind
     let date: Date
     var id: String { "\(company.id)-\(kind == .state ? "state" : "5472")" }
-    var title: String { kind == .state ? "State filing" : "Form 5472 with pro forma 1120" }
+    var title: String { L(kind == .state ? "state_filing" : "form_5472") }
     var daysLeft: Int { Day.calendar.dateComponents([.day], from: Day.calendar.startOfDay(for: Date()), to: Day.calendar.startOfDay(for: date)).day ?? 0 }
 }
 
@@ -155,11 +155,11 @@ final class CompanyStore: ObservableObject {
         guard !deadlines.isEmpty, (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         var planned: [(Date, UNNotificationRequest)] = []
         for deadline in deadlines {
-            for (days, words) in [(30, "due in 30 days"), (7, "due in a week"), (0, "due today")] {
+            for (days, words) in [(30, "due_30"), (7, "due_7"), (0, "due_0")] {
                 guard let day = Day.calendar.date(byAdding: .day, value: -days, to: deadline.date),
                       let at = Day.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day), at > Date() else { continue }
                 let content = UNMutableNotificationContent()
-                content.title = "\(deadline.title) \(words)"
+                content.title = L(words, deadline.title)
                 content.body = deadline.company.name
                 content.sound = .default
                 let when = Day.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: at)
