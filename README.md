@@ -25,6 +25,6 @@ Each state fee is read on the state's own pages and each service's price on the 
 
 The next version waits on its own branch until Apple has put the one before it on sale (App Store Connect opens no new version while one is in review).
 
-1. Merge the branch into `main`. The push builds the app and its pictures (`build`) and walks through it in every language (`check`).
+1. Merge the branch into `main`. The push builds the app and its pictures (`build`) and walks through every tab in German, Arabic, Japanese and Urdu (`check`). When GitHub has no free Apple silicon Mac, start either workflow by hand with `runner: macos-15-intel`.
 2. From the release `build-<n>`: upload `LLCCost.ipa` to App Store Connect, and unpack every `store-<lang>.zip` into one folder.
 3. `python3 store/asc.py version 1.1`, then `update <folder>` (words, update notes and pictures of every language), `build <n>` once Apple has processed the upload, and `submit`.
