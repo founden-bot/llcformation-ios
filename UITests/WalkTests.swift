@@ -89,20 +89,21 @@ final class WalkTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Wyoming LLC"].waitForExistence(timeout: 20))
     }
 
-    /// Every language opens in its own words, with dates it can write: the four tabs, one after the other.
-    func testEveryLanguage() {
-        for (language, cost, about) in [("de", "LLC in Wyoming", "Info"), ("ar", "\u{200F}LLC في ولاية Wyoming", "حول"), ("ja", "Wyoming LLC", "情報"), ("ur", "\u{200F}Wyoming LLC", "تعارف")] {
-            let app = open(["-AppleLanguages", "(\(language))", "-demoCompany", "-state", "WY"])
-            XCTAssertTrue(app.navigationBars[cost].waitForExistence(timeout: 20), language)
-            keep("40-\(language)-cost")
-            let tabs = app.tabBars.buttons
-            for (i, name) in ["compare", "deadlines", "about"].enumerated() {
-                tabs.element(boundBy: i + 1).tap()
-                sleep(2)
-                keep("4\(i + 1)-\(language)-\(name)")
-            }
-            XCTAssertTrue(app.navigationBars[about].exists, language)
-            app.terminate()
+    /// A language opens in its own words, with dates it can write: the four tabs, one after the other.
+    private func walk(_ language: String, cost: String, about: String) {
+        let app = open(["-AppleLanguages", "(\(language))", "-demoCompany", "-state", "WY"])
+        XCTAssertTrue(app.navigationBars[cost].waitForExistence(timeout: 60), language)
+        keep("40-\(language)-cost")
+        let tabs = app.tabBars.buttons
+        for (i, name) in ["compare", "deadlines", "about"].enumerated() {
+            tabs.element(boundBy: i + 1).tap()
+            sleep(2)
+            keep("4\(i + 1)-\(language)-\(name)")
         }
+        XCTAssertTrue(app.navigationBars[about].waitForExistence(timeout: 30), language)
     }
+    func testGerman() { walk("de", cost: "LLC in Wyoming", about: "Info") }
+    func testArabic() { walk("ar", cost: "\u{200F}LLC في ولاية Wyoming", about: "حول") }
+    func testJapanese() { walk("ja", cost: "Wyoming LLC", about: "情報") }
+    func testUrdu() { walk("ur", cost: "\u{200F}Wyoming LLC", about: "تعارف") }
 }

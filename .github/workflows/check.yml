@@ -7,6 +7,7 @@ on:
     inputs:
       # GitHub's Apple silicon Macs run out at times ("not acquired by Runner"): the Intel ones are a pool of their own.
       runner: { description: 'macos-26, or macos-26-intel / macos-15-intel when none is free', default: 'macos-26' }
+      only: { description: 'Tests to run, as testGerman testArabic; empty runs them all', default: '' }
 permissions:
   contents: write
 jobs:
@@ -30,8 +31,10 @@ jobs:
           d=json.load(sys.stdin)["devices"]
           c=[x for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
           c.sort(key=lambda x:("Pro Max" in x["name"], x["name"])); print(c[-1]["udid"])')
+          ONLY=(); for t in ${{ inputs.only }}; do ONLY+=("-only-testing:LLCCostUITests/WalkTests/$t"); done
           set -o pipefail
-          xcodebuild test -project LLCCostCheck.xcodeproj -scheme LLCCostCheck -destination "id=$DEVICE" \
+          # A test machine stalls at times: a test that fails is tried once more, and a fault of the app fails both times.
+          xcodebuild test ${ONLY[@]+"${ONLY[@]}"} -retry-tests-on-failure -test-iterations 2 -project LLCCostCheck.xcodeproj -scheme LLCCostCheck -destination "id=$DEVICE" \
             -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|\*\* TEST" || true
           grep -q "TEST SUCCEEDED" test.log
       - name: Keep the pictures

@@ -4,7 +4,8 @@ import Foundation
 func L(_ key: String, _ values: String...) -> String {
     var words = Bundle.main.localizedString(forKey: key, value: nil, table: nil)
     for (i, value) in values.enumerated() { words = words.replacingOccurrences(of: "%\(i + 1)$s", with: value) }
-    return words
+    // In Arabic and Urdu a text that begins with Latin letters ("LLC", a state, our own name) would run left to right: an invisible mark opens it.
+    return Words.rightToLeft && words.first?.isASCII == true && words.first?.isLetter == true ? "\u{200F}" + words : words
 }
 
 enum Words {
@@ -21,10 +22,8 @@ enum Words {
     }()
 }
 
-/// "LLC in Wyoming". In Arabic and Urdu it opens with an invisible mark: a line that begins with Latin letters would run left to right.
-func companyTitle(_ state: String, _ entity: Entity) -> String {
-    (Words.rightToLeft ? "\u{200F}" : "") + L(entity == .llc ? "title_llc" : "title_corp", state)
-}
+/// "LLC in Wyoming".
+func companyTitle(_ state: String, _ entity: Entity) -> String { L(entity == .llc ? "title_llc" : "title_corp", state) }
 
 /// A day in the reader's language, on the calendar US filings use.
 func written(_ date: Date, short: Bool = false, zone: TimeZone = .current) -> String {
