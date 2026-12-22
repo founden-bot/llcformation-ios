@@ -12,14 +12,15 @@ permissions:
 jobs:
   walk:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
         run: ./scripts/select-xcode.sh
+      - name: Tools
+        run: ./scripts/get-xcodegen.sh
       - name: Project
         run: |
-          brew install xcodegen
           swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           xcodegen generate --spec project-tests.yml
       - name: Walk through the app

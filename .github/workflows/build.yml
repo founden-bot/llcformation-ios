@@ -12,13 +12,13 @@ permissions:
 jobs:
   ios:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
         run: ./scripts/select-xcode.sh
       - name: Tools
-        run: brew install xcodegen
+        run: ./scripts/get-xcodegen.sh
       - name: App icon
         run: swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
       - name: Project
