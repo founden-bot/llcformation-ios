@@ -4,11 +4,14 @@ on:
     branches: [main]
     paths: ["Sources/**", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
   workflow_dispatch:
+    inputs:
+      # GitHub's Apple silicon Macs run out at times ("not acquired by Runner"): the Intel ones are a pool of their own.
+      runner: { description: 'macos-26, or macos-26-intel / macos-15-intel when none is free', default: 'macos-26' }
 permissions:
   contents: write
 jobs:
   walk:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
