@@ -9,10 +9,11 @@ Usage: asc.py <step> [args]   (FOUNDEN_BACKEND_URL, FOUNDEN_COMPANY_ID, FOUNDEN_
   build <build number>    attaches that processed build to version 1.0
   review                  review contact details (REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE in the environment) + notes
   locales                 the storefront listings beyond en-US (listing.json "locales"), each with its own keywords, and its own words where it has them
-  submit                  submits version 1.0 for review
+  swap <build number>     withdraws a submission still waiting for review and attaches a corrected build (then run submit)
+  submit                  submits version 1.0 for review; run again after a timeout, it reports a submission already waiting
 The listing text lives in listing.json beside this file.
 """
-import hashlib, json, os, sys, urllib.request, urllib.error
+import hashlib, json, os, sys, time, urllib.request, urllib.error
 
 BASE = f"{os.environ['FOUNDEN_BACKEND_URL']}/enterprise/companies/{os.environ['FOUNDEN_COMPANY_ID']}/app-store/api/"
 TOKEN = os.environ["FOUNDEN_API_TOKEN"]
@@ -200,8 +201,29 @@ def locales():
         print("locale", locale)
 
 
+def swap(number):
+    app, _, version = ids()
+    found = call("GET", f"v1/builds?filter[app]={app}&filter[version]={number}")["data"]
+    if not found or found[0]["attributes"]["processingState"] != "VALID":
+        raise SystemExit(f"build {number} is not processed yet; nothing changed")
+    subs = call("GET", f"v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS")["data"]
+    if any(s["attributes"]["state"] == "IN_REVIEW" for s in subs):
+        raise SystemExit("already in review; nothing changed")
+    for s in subs:
+        if s["attributes"]["state"] == "WAITING_FOR_REVIEW":
+            call("PATCH", f"v1/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"], "attributes": {"canceled": True}}})
+    for _ in range(12):
+        if call("GET", f"v1/appStoreVersions/{version}")["data"]["attributes"]["appVersionState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"):
+            return build(number)
+        time.sleep(5)
+    raise SystemExit("the version is still locked; run swap again")
+
+
 def submit():
     app, _, version = ids()
+    # A slow answer from Apple can end a run after the submission went through: a second one must not start beside it.
+    if call("GET", f"v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW")["data"]:
+        return print("already waiting for review")
     # A submission Apple refused (a form still open) stays there empty, and a second one cannot be made beside it.
     waiting = call("GET", f"v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
     sub = waiting[0] if waiting else call("POST", "v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
@@ -232,5 +254,7 @@ if __name__ == "__main__":
         review()
     elif step == "locales":
         locales()
+    elif step == "swap":
+        swap(sys.argv[2])
     elif step == "submit":
         submit()
