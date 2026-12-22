@@ -22,18 +22,19 @@ shot() {
   local out=build/screenshots/$1.png; shift
   local home; home=$(xcrun simctl get_app_container "$DEVICE" cc.llcformation.app data); rm -f "$home/Documents/ready"
   xcrun simctl launch --terminate-running-process "$DEVICE" cc.llcformation.app -shoot "$@" > /dev/null
-  for _ in $(seq 1 90); do [ -e "$home/Documents/ready" ] && break; sleep 1; done
-  [ -e "$home/Documents/ready" ] || { echo "$out: the screen was never ready"; exit 1; }
+  for _ in $(seq 1 "${PATIENCE:-150}"); do [ -e "$home/Documents/ready" ] && break; sleep 1; done
+  echo "$(date -u +%H:%M:%S) $out"
+  [ -e "$home/Documents/ready" ] || { echo "::error::$out: the screen was never ready"; exit 1; }
   local size=0 last=-1
   for _ in $(seq 1 20); do
     xcrun simctl io "$DEVICE" screenshot "$out" 2> /dev/null; size=$(stat -f %z "$out")
     [ "$size" -gt 150000 ] && [ "$size" = "$last" ] && return 0
     last=$size; sleep 1
   done
-  echo "$out: the screen never settled ($size bytes)"; exit 1
+  echo "::error::$out: the screen never settled ($size bytes)"; exit 1
 }
 # The first launches are slow, and fetch the services' logos for the ones after them.
-shot warmup -state WY -services; shot warmup -state DE -service; sleep 6; rm build/screenshots/warmup.png
+PATIENCE=480 shot warmup -state WY -services; PATIENCE=480 shot warmup -state DE -service; sleep 6; rm build/screenshots/warmup.png
 for lang in "$@"; do
   mkdir -p "build/screenshots/$lang"; apple=$lang; [ "$lang" = zh ] && apple=zh-Hans
   words=(-AppleLanguages "($apple)" -AppleLocale "$(place "$lang")")

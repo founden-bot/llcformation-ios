@@ -7,6 +7,7 @@ on:
     inputs:
       # GitHub's Apple silicon Macs run out at times ("not acquired by Runner"): the Intel ones are a pool of their own.
       runner: { description: 'macos-26, or macos-26-intel / macos-15-intel when none is free', default: 'macos-26' }
+      pictures: { description: 'The languages to photograph, one machine per group', default: '["en es pt fr it","de nl pl ru uk","tr ar ur hi bn","zh ja ko vi id"]' }
 permissions:
   contents: write
 jobs:
@@ -58,7 +59,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: { languages: ['en es pt fr it', 'de nl pl ru uk', 'tr ar ur hi bn', 'zh ja ko vi id'] }
+      matrix: { languages: "${{ fromJson(inputs.pictures || '[\"en es pt fr it\",\"de nl pl ru uk\",\"tr ar ur hi bn\",\"zh ja ko vi id\"]') }}" }
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
