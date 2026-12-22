@@ -47,8 +47,12 @@ struct CostView: View {
             }
             .task {
                 guard Launch.showServices else { return }
-                try? await Task.sleep(nanoseconds: 2_500_000_000)
-                proxy.scrollTo("services", anchor: .top)
+                while data.services[choice.state] == nil { try? await Task.sleep(nanoseconds: 300_000_000) }
+                for _ in 0..<2 {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    proxy.scrollTo("services", anchor: .top)
+                }
+                await Launch.ready()
             }
         }
         .navigationTitle(data.state(choice.state).map { companyTitle($0.name, choice.entity) } ?? L("tab_cost"))
@@ -56,6 +60,7 @@ struct CostView: View {
         .task(id: choice.state) {
             await data.loadServices(choice.state)
             if openFirst, opened == nil { opened = offers.first }
+            if Launch.tab == .cost, !Launch.showServices { await Launch.ready() }
         }
         .sheet(isPresented: $picking) { StatePicker(selected: $choice.state) }
         .sheet(item: $opened, onDismiss: billClosed) { offer in

@@ -64,6 +64,8 @@ struct Overview: Codable {
     let readOn: String
     let agentUsd: Double?
     let states: [USState]
+    /// Whether an answer from the site carries everything this version shows; an older one leaves the app's own copy in place.
+    var usable: Bool { states.count >= 51 && states.allSatisfy { $0.llc.sources?.isEmpty == false && $0.corp.sources?.isEmpty == false } }
 }
 
 struct BillLine: Codable, Hashable {
@@ -101,6 +103,11 @@ struct StateServices: Codable {
     func offers(_ choice: Choice) -> [ServiceOffer] {
         let board = choice.entity == .llc ? llc : corp
         return choice.hasSSN ? board.ssn : board.abroad
+    }
+    var usable: Bool {
+        [llc.ssn, llc.abroad, corp.ssn, corp.abroad].allSatisfy { list in
+            !list.isEmpty && list.allSatisfy { offer in !offer.lines.isEmpty && offer.lines.allSatisfy { $0.key?.isEmpty == false } }
+        }
     }
 }
 

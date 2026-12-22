@@ -7,6 +7,8 @@ final class WalkTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = arguments
         app.launch()
+        // The first launch on a cold test machine takes far longer than any on a phone.
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 120), "the app did not open")
         return app
     }
 
@@ -89,7 +91,7 @@ final class WalkTests: XCTestCase {
 
     /// Every language opens in its own words, with dates it can write: the four tabs, one after the other.
     func testEveryLanguage() {
-        for (language, cost, about) in [("de", "LLC in Wyoming", "Info"), ("ar", "LLC في ولاية Wyoming", "حول"), ("ja", "Wyoming LLC", "情報"), ("ur", "Wyoming LLC", "تعارف")] {
+        for (language, cost, about) in [("de", "LLC in Wyoming", "Info"), ("ar", "\u{200F}LLC في ولاية Wyoming", "حول"), ("ja", "Wyoming LLC", "情報"), ("ur", "\u{200F}Wyoming LLC", "تعارف")] {
             let app = open(["-AppleLanguages", "(\(language))", "-demoCompany", "-state", "WY"])
             XCTAssertTrue(app.navigationBars[cost].waitForExistence(timeout: 20), language)
             keep("40-\(language)-cost")

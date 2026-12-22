@@ -48,4 +48,5 @@ jobs:
                   n=a.get("suggestedHumanReadableName") or a["exportedFileName"]
                   if n.endswith(".png"): os.rename(a["exportedFileName"], "walk-"+n.split("_")[0]+".png")
           P
-          gh release create "check-${GITHUB_RUN_NUMBER}" walk-*.png --prerelease --title "Walk ${GITHUB_RUN_NUMBER}" --notes "The robot's pictures of the app's screens."
+          grep -E "error:|Test Case .*(passed|failed)|TEST (SUCC|FAIL)" ../../test.log > walk.txt || true
+          gh release create "check-${GITHUB_RUN_NUMBER}" walk.txt walk-*.png --prerelease --title "Walk ${GITHUB_RUN_NUMBER}" --notes "The robot's pictures of the app's screens."

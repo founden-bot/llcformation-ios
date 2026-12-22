@@ -18,7 +18,7 @@ final class CostData: ObservableObject {
 
     func refreshStates() async {
         guard !refreshed.contains("*") else { return }
-        if let fresh: Overview = await CostData.fetch(nil), fresh.version == overview.version, fresh.states.count >= 51 {
+        if let fresh: Overview = await CostData.fetch(nil), fresh.version == overview.version, fresh.usable {
             overview = fresh
             refreshed.insert("*")
         }
@@ -32,7 +32,7 @@ final class CostData: ObservableObject {
             services[code] = bundled?[code]
         }
         guard !refreshed.contains(code) else { return }
-        if let fresh: StateServices = await CostData.fetch(code), !fresh.llc.abroad.isEmpty {
+        if let fresh: StateServices = await CostData.fetch(code), fresh.usable {
             services[code] = fresh
             refreshed.insert(code)
         }

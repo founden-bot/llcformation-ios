@@ -10,6 +10,7 @@ func L(_ key: String, _ values: String...) -> String {
 enum Words {
     static let language = Bundle.main.preferredLocalizations.first ?? "en"
     static let gregorian = Calendar(identifier: .gregorian)
+    static let rightToLeft = Locale.Language(identifier: language).characterDirection == .rightToLeft
 
     /// Dates are written the way the phone does when the app speaks its language, and always in the digits the figures use.
     static let locale: Locale = {
@@ -20,7 +21,10 @@ enum Words {
     }()
 }
 
-func companyTitle(_ state: String, _ entity: Entity) -> String { L(entity == .llc ? "title_llc" : "title_corp", state) }
+/// "LLC in Wyoming". In Arabic and Urdu it opens with an invisible mark: a line that begins with Latin letters would run left to right.
+func companyTitle(_ state: String, _ entity: Entity) -> String {
+    (Words.rightToLeft ? "\u{200F}" : "") + L(entity == .llc ? "title_llc" : "title_corp", state)
+}
 
 /// A day in the reader's language, on the calendar US filings use.
 func written(_ date: Date, short: Bool = false, zone: TimeZone = .current) -> String {

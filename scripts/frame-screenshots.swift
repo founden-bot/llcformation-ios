@@ -59,7 +59,17 @@ for name in files {
         NSAttributedString.Key(kCTParagraphStyleAttributeName as String): para,
     ])
     let setter = CTFramesetterCreateWithAttributedString(text)
-    let textBox = CGRect(x: 80, y: CGFloat(H) - 540, width: CGFloat(W) - 160, height: 420)
+    // The narrowest box that keeps the same number of lines: the lines come out even, never one word alone on the last.
+    func lines(_ width: CGFloat) -> Int {
+        CFArrayGetCount(CTFrameGetLines(CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), CGPath(rect: CGRect(x: 0, y: 0, width: width, height: 2000), transform: nil), nil)))
+    }
+    let words = caption.components(separatedBy: CharacterSet(charactersIn: " \n")).map { word in
+        CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: word, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])), nil, nil, nil)
+    }
+    let full = CGFloat(W) - 160, wanted = lines(full)
+    var width = full
+    while wanted > 1, width - 20 > CGFloat(words.max() ?? 0) + 8, lines(width - 20) == wanted { width -= 20 }
+    let textBox = CGRect(x: (CGFloat(W) - width) / 2, y: CGFloat(H) - 540, width: width, height: 420)
     let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), CGPath(rect: textBox, transform: nil), nil)
     CTFrameDraw(frame, ctx)
 

@@ -37,6 +37,7 @@ struct RootView: View {
                 .tabItem { Label(L("tab_about"), systemImage: "info.circle") }
                 .tag(AppTab.about)
         }
+        .task { if Launch.tab != .cost { await Launch.ready() } }
     }
 }
 
@@ -57,7 +58,7 @@ enum Brand {
     }
 }
 
-/// Launch arguments used to take the App Store screenshots: -state WY -corp -ssn -tab compare -services -service -demoCompany
+/// Launch arguments used to take the App Store screenshots: -state WY -corp -ssn -tab compare -services -service -demoCompany -shoot
 enum Launch {
     static let args = ProcessInfo.processInfo.arguments
     private static func value(_ flag: String) -> String? {
@@ -79,4 +80,12 @@ enum Launch {
     static var showServices: Bool { args.contains("-services") }
     static var openService: Bool { args.contains("-service") }
     static var demoCompany: Bool { args.contains("-demoCompany") }
+
+    /// Tells the script that photographs the app that the screen it asked for is drawn: a test machine can take six seconds or sixty.
+    static func ready() async {
+        guard args.contains("-shoot") else { return }
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        guard let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        try? Data().write(to: folder.appendingPathComponent("ready"))
+    }
 }
