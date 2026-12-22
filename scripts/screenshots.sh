@@ -13,13 +13,17 @@ xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$DEVICE" build/sim/Build/Products/Release-iphonesimulator/LLCCost.app
-shot() { local out=$1; shift; xcrun simctl launch --terminate-running-process "$DEVICE" cc.llcformation.app "$@"; sleep 12; xcrun simctl io "$DEVICE" screenshot "build/screenshots/$out.png"; }
+shot() { local out=$1; shift; xcrun simctl launch --terminate-running-process "$DEVICE" cc.llcformation.app "$@"; sleep "${PAUSE:-6}"; xcrun simctl io "$DEVICE" screenshot "build/screenshots/$out.png"; }
 shot 00-warmup -state WY
 rm build/screenshots/00-warmup.png
-shot 01-cost -state WY
-shot 02-services -state WY -services
-shot 03-bill -state DE -service
-shot 04-compare -tab compare
-shot 05-deadlines -tab deadlines -demoCompany
-shot 06-about -tab about
-sips -g pixelWidth -g pixelHeight build/screenshots/*.png
+# Every language the app speaks, each in a folder of its own (store/words holds the list); zh is Apple's zh-Hans.
+for file in store/words/*.json; do
+  lang=$(basename "$file" .json); mkdir -p "build/screenshots/$lang"; apple=$lang; [ "$lang" = zh ] && apple=zh-Hans
+  words=(-AppleLanguages "($apple)")
+  shot "$lang/01-cost" -state WY "${words[@]}"
+  shot "$lang/02-services" -state WY -services "${words[@]}"
+  shot "$lang/03-bill" -state DE -service "${words[@]}"
+  shot "$lang/04-compare" -tab compare "${words[@]}"
+  shot "$lang/05-deadlines" -tab deadlines -demoCompany "${words[@]}"
+done
+sips -g pixelWidth -g pixelHeight build/screenshots/en/*.png

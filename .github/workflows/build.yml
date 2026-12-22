@@ -42,12 +42,17 @@ jobs:
         run: ./scripts/screenshots.sh
       - name: Captioned App Store screenshots
         run: |
-          swift scripts/frame-screenshots.swift build/screenshots build/store
-          for f in build/store/*.png; do mv "$f" "build/store/store-$(basename "$f")"; done
+          swiftc -O scripts/frame-screenshots.swift -o build/frame
+          mkdir -p build/zips
+          for d in build/screenshots/*/; do
+            lang=$(basename "$d"); ./build/frame "build/screenshots/$lang" "build/store/$lang"
+            for f in "build/store/$lang"/*.png; do sips -s format jpeg -s formatOptions 88 "$f" --out "${f%.png}.jpg" > /dev/null && rm "$f"; done
+            (cd build/store && zip -qr "../zips/store-$lang.zip" "$lang")
+          done
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${GITHUB_RUN_NUMBER}" build/LLCCost.ipa build/screenshots/*.png build/store/*.png \
+          gh release create "build-${GITHUB_RUN_NUMBER}" build/LLCCost.ipa build/zips/*.zip \
             Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png \
             --title "Build ${GITHUB_RUN_NUMBER}" --notes "Unsigned iPhone build ${GITHUB_RUN_NUMBER} and its App Store screenshots."

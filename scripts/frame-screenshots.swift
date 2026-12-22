@@ -1,19 +1,25 @@
 // App Store screenshots with a headline: each raw simulator capture (1320 x 2868) set on the brand teal with a headline
 // above it, the store's 6.9" size. Usage: frame-screenshots <raw dir> <out dir>
-// Captions by file-name prefix; brand: white words on the brand teal.
+// Captions by file-name prefix, in the language of the folder (store/words); brand: white words on the brand teal.
 import CoreGraphics
 import CoreText
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-let captions: [String: String] = [
+let english: [String: String] = [
     "01": "What a US LLC costs,\nstate by state",
     "02": "Every service, priced\nfor your company",
     "03": "The whole bill,\nline by line",
     "04": "All 50 states and DC,\nlowest first",
     "05": "Never miss\na filing deadline",
 ]
+func captions(_ language: String) throws -> [String: String] {
+    guard language != "en" else { return english }
+    let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "store/words/\(language).json"))) as! [String: Any]
+    let words = raw["strings"] as! [String: String]
+    return ["01": words["state_charges"]!, "02": words["services_title"]!, "03": words["full_bill"]!, "04": words["every_state"]!, "05": words["never_miss"]!]
+}
 let W = 1320, H = 2868
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let paper = CGColor(srgbRed: 0x0E / 255, green: 0x74 / 255, blue: 0x90 / 255, alpha: 1)
@@ -26,17 +32,18 @@ func load(_ url: URL) -> CGImage? {
 
 let inDir = URL(fileURLWithPath: CommandLine.arguments[1])
 let outDir = URL(fileURLWithPath: CommandLine.arguments[2])
+let captionOf = try captions(inDir.lastPathComponent)
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 let files = try FileManager.default.contentsOfDirectory(atPath: inDir.path).filter { $0.hasSuffix(".png") }.sorted()
 for name in files {
-    guard let caption = captions[String(name.prefix(2))], let shot = load(inDir.appendingPathComponent(name)) else { continue }
+    guard let caption = captionOf[String(name.prefix(2))], let shot = load(inDir.appendingPathComponent(name)) else { continue }
     let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                         bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
     ctx.setFillColor(paper)
     ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
 
     // Headline: centred, two lines, in the system's bold face.
-    let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 104, nil)!
+    let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 104, inDir.lastPathComponent as CFString)!
     let para: CTParagraphStyle = {
         var align = CTTextAlignment.center
         var spacing: CGFloat = 1.05

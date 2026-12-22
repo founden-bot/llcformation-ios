@@ -72,8 +72,9 @@ final class WalkTests: XCTestCase {
         keep("32-saved")
         app.staticTexts["Wyoming LLC"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Get its EIN, the US tax ID"].waitForExistence(timeout: 10))
-        app.buttons["Mark done: Get its EIN, the US tax ID"].tap()
-        XCTAssertTrue(app.buttons["Done: Get its EIN, the US tax ID"].waitForExistence(timeout: 5))
+        let step = app.buttons["Mark as done: Get its EIN, the US tax ID"]
+        step.tap()
+        XCTAssertTrue(step.isSelected)
         keep("33-company")
         app.buttons["I filed it"].tap()
         app.buttons["Edit"].tap()
@@ -84,5 +85,22 @@ final class WalkTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["Wyoming LLC"].waitForExistence(timeout: 20))
+    }
+
+    /// Every language opens in its own words, with dates it can write: the four tabs, one after the other.
+    func testEveryLanguage() {
+        for (language, cost, about) in [("de", "LLC in Wyoming", "Info"), ("ar", "LLC في ولاية Wyoming", "حول"), ("ja", "Wyoming LLC", "情報"), ("ur", "Wyoming LLC", "تعارف")] {
+            let app = open(["-AppleLanguages", "(\(language))", "-demoCompany", "-state", "WY"])
+            XCTAssertTrue(app.navigationBars[cost].waitForExistence(timeout: 20), language)
+            keep("40-\(language)-cost")
+            let tabs = app.tabBars.buttons
+            for (i, name) in ["compare", "deadlines", "about"].enumerated() {
+                tabs.element(boundBy: i + 1).tap()
+                sleep(2)
+                keep("4\(i + 1)-\(language)-\(name)")
+            }
+            XCTAssertTrue(app.navigationBars[about].exists, language)
+            app.terminate()
+        }
     }
 }
