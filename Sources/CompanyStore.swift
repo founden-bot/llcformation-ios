@@ -33,34 +33,64 @@ enum Day {
         return c
     }
 
-    /// The state's one due day ("06-01") in the first year after the company was formed that is still ahead.
-    static func next(_ monthDay: String, after formed: Date) -> Date? {
-        let parts = monthDay.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 2 else { return nil }
-        var year = calendar.component(.year, from: formed) + 1
-        while year < 2100 {
-            if let date = calendar.date(from: DateComponents(year: year, month: parts[0], day: parts[1])),
-               date >= calendar.startOfDay(for: Date()) { return date }
-            year += 1
-        }
-        return nil
+    /// The first day of the kind asked for that is still ahead, looking from the year after the company was formed.
+    private static func next(after formed: Date, _ day: (Int) -> Date?) -> Date? {
+        let start = calendar.component(.year, from: formed) + 1
+        return (start...(start + 80)).lazy.compactMap(day).first { $0 >= calendar.startOfDay(for: Date()) }
     }
 
-    static func nextAnniversary(of formed: Date) -> Date {
-        var years = 1
-        while years < 200, let date = calendar.date(byAdding: .year, value: years, to: formed) {
-            if date >= calendar.startOfDay(for: Date()) { return date }
-            years += 1
+    /// "06-01", with "/odd", "/even" or "/match" (like the year it was formed) for a filing due every second year.
+    static func next(_ rule: String, after formed: Date) -> Date? {
+        let parts = rule.split(separator: "/")
+        let monthDay = (parts.first ?? "").split(separator: "-").compactMap { Int($0) }
+        guard monthDay.count == 2 else { return nil }
+        let formedYear = calendar.component(.year, from: formed)
+        return next(after: formed) { year in
+            switch parts.count > 1 ? parts[1] : "" {
+            case "odd": guard year % 2 == 1 else { return nil }
+            case "even": guard year % 2 == 0 else { return nil }
+            case "match": guard year % 2 == formedYear % 2 else { return nil }
+            default: break
+            }
+            return calendar.date(from: DateComponents(year: year, month: monthDay[0], day: monthDay[1]))
         }
-        return formed
     }
 
-    /// A first guess for the next state filing, shown in a date field beside the state's own words for the reader to correct.
+    /// The first day of the month the company was formed in, next time it comes round: the earliest day such a filing can be due.
+    static func anniversaryMonth(of formed: Date) -> Date {
+        let month = calendar.component(.month, from: formed)
+        return next(after: formed) { calendar.date(from: DateComponents(year: $0, month: month, day: 1)) } ?? formed
+    }
+
+    /// The filing after one that was made. One due in the first weeks after formation (California's, within 90 days) is followed by filings
+    /// in the anniversary month, so the next is counted from formation: 90 days late otherwise.
+    static func following(_ due: Date, formed: Date, years: Int) -> Date? {
+        let first = calendar.date(byAdding: .day, value: 92, to: formed) ?? formed
+        guard due <= first else { return calendar.date(byAdding: .year, value: years, to: due) }
+        let parts = calendar.dateComponents([.year, .month], from: formed)
+        return calendar.date(from: DateComponents(year: (parts.year ?? 0) + years, month: parts.month, day: 1))
+    }
+
+    /// The next state filing day by the state's own rule, shown beside its words for the reader to check; nil when they do not settle it.
     static func suggested(_ costs: StateCosts, formed: Date) -> Date? {
-        guard costs.hasYearlyFiling else { return nil }
-        if let day = costs.dueDay { return next(day, after: formed) }
-        if costs.due.contains("within 90 days"), let first = calendar.date(byAdding: .day, value: 90, to: formed), first >= Date() { return first }
-        return nextAnniversary(of: formed)
+        guard costs.recurring, let rule = costs.dueRule else { return nil }
+        let month = calendar.component(.month, from: formed), day = calendar.component(.day, from: formed)
+        func inMonth(_ make: @escaping (Date) -> Date?) -> Date? {
+            next(after: formed) { calendar.date(from: DateComponents(year: $0, month: month, day: 1)).flatMap(make) }
+        }
+        switch rule {
+        case "first": return anniversaryMonth(of: formed)
+        case "before": return inMonth { calendar.date(byAdding: .day, value: -1, to: $0) }
+        case "last": return inMonth { calendar.date(byAdding: DateComponents(month: 1, day: -1), to: $0) }
+        case "date": return inMonth { first in
+            let days = calendar.range(of: .day, in: .month, for: first)?.count ?? 28
+            return calendar.date(byAdding: .day, value: min(day, days) - 1, to: first)
+        }
+        case "90days":
+            let due = calendar.date(byAdding: .day, value: 90, to: calendar.startOfDay(for: formed))
+            return due.flatMap { $0 >= calendar.startOfDay(for: Date()) ? $0 : nil }
+        default: return next(rule, after: formed)
+        }
     }
 }
 
@@ -107,7 +137,7 @@ final class CompanyStore: ObservableObject {
     func filed(_ company: SavedCompany) {
         guard let due = company.stateDue else { return }
         var next = company
-        next.stateDue = Day.calendar.date(byAdding: .year, value: company.everyTwoYears ? 2 : 1, to: due)
+        next.stateDue = Day.following(due, formed: company.formed, years: company.everyTwoYears ? 2 : 1)
         save(next)
     }
 

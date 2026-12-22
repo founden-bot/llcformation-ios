@@ -183,7 +183,7 @@ struct CompanyEditor: View {
                 Section {
                     Toggle("Track its state filing", isOn: Binding(
                         get: { company.stateDue != nil },
-                        set: { company.stateDue = $0 ? (costs.flatMap { Day.suggested($0, formed: company.formed) } ?? Day.nextAnniversary(of: company.formed)) : nil }
+                        set: { company.stateDue = $0 ? (costs.flatMap { Day.suggested($0, formed: company.formed) } ?? Day.anniversaryMonth(of: company.formed)) : nil }
                     ))
                     if company.stateDue != nil {
                         DatePicker("Next due", selection: Binding(get: { company.stateDue ?? Date() }, set: { company.stateDue = $0 }), displayedComponents: .date)
@@ -192,7 +192,13 @@ struct CompanyEditor: View {
                 } header: {
                     Text("State filing")
                 } footer: {
-                    if let costs { Text("The rule: \(costs.due). Check the date against it.") }
+                    if let costs {
+                        if costs.recurring, costs.dueRule == nil {
+                            Text("\(costs.due). Its day is not confirmed here: check it with the state, then turn this on and set the date.")
+                        } else {
+                            Text(costs.recurring ? "The rule: \(costs.due). Check the date against it." : "\(costs.due).")
+                        }
+                    }
                 }
                 Section {
                     Toggle("Remind me", isOn: $company.remind)

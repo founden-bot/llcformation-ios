@@ -35,13 +35,11 @@ struct StateCosts: Codable, Hashable {
     let yearOne: Double?
     let fiveYears: Double?
     let due: String
-    let dueDay: String?
+    /// How its yearly filing day is counted ("06-01", "04-01/odd", "first", "last", "before", "date", "90days"); nil when the state's words do not settle it.
+    let dueRule: String?
+    let recurring: Bool
+    let everyTwoYears: Bool
     let lines: [FeeLine]
-
-    /// Whether the state asks for a report only every second year.
-    var everyTwoYears: Bool { lines.contains { $0.key == "report" && $0.label.contains("two years") } }
-    /// Whether anything falls due with the state each year at all.
-    var hasYearlyFiling: Bool { dueDay != nil || lines.contains { $0.key == "report" || $0.key == "tax" } || !due.lowercased().hasPrefix("no ") }
 }
 
 struct USState: Codable, Hashable, Identifiable {
