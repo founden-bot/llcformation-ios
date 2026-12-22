@@ -20,6 +20,9 @@ BUNDLE = "cc.llcformation.app"
 HERE = os.path.dirname(os.path.abspath(__file__))
 META = json.load(open(os.path.join(HERE, "listing.json")))
 
+AGE_YES_NO = {"advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls",
+              "unrestrictedWebAccess", "userGeneratedContent", "socialMedia", "socialMediaAgeRestricted", "sharedLocation", "datingAndRelationships"}
+
 
 def call(method, path, body=None):
     req = urllib.request.Request(BASE + path.lstrip("/"), method=method,
@@ -53,12 +56,9 @@ def listing():
         "primaryCategory": {"data": {"type": "appCategories", "id": "BUSINESS"}},
         "secondaryCategory": {"data": {"type": "appCategories", "id": "FINANCE"}}}}})
     age = call("GET", f"v1/appInfos/{info}/ageRatingDeclaration")["data"]
-    attrs = {}
-    for k, v in age["attributes"].items():
-        if isinstance(v, bool):
-            attrs[k] = False
-        elif isinstance(v, str) and k not in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride"):
-            attrs[k] = "NONE"
+    # Nothing in the app raises its rating: every question is answered no (a yes/no one) or never (a how-often one).
+    skip = ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "gracRatingClassificationNumber", "developerAgeRatingInfoUrl")
+    attrs = {k: (False if k in AGE_YES_NO else "NONE") for k in age["attributes"] if k not in skip}
     call("PATCH", f"v1/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": attrs}})
     for loc in call("GET", f"v1/appInfos/{info}/appInfoLocalizations")["data"]:
         if loc["attributes"]["locale"] == "en-US":
@@ -181,7 +181,6 @@ def review():
 def locales():
     _, info, version = ids()
     have_info = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appInfos/{info}/appInfoLocalizations")["data"]}
-    have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"]}
     for locale, extra in META.get("locales", {}).items():
         info_attrs = {"name": META["name"], "subtitle": META["subtitle"], "privacyPolicyUrl": META["privacyPolicyUrl"]}
         if locale in have_info:
@@ -189,6 +188,8 @@ def locales():
         else:
             call("POST", "v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": {"locale": locale, **info_attrs},
                  "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info}}}}})
+        # Apple adds the version text of a language itself once its app name exists, so it is read after that.
+        have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"]}
         ver_attrs = {"description": META["description"], "keywords": extra["keywords"],
                      "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": META["marketingUrl"]}
         if locale in have_ver:
