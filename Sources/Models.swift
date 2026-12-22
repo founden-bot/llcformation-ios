@@ -58,6 +58,8 @@ struct Overview: Codable {
 struct BillLine: Codable, Hashable {
     let label: String
     let usd: Double?
+    let note: String?
+    var included: Bool { usd == 0 && (note ?? "").hasPrefix("Included") }
 }
 
 struct ServiceOffer: Codable, Hashable, Identifiable {

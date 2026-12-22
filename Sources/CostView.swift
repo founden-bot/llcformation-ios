@@ -65,12 +65,14 @@ struct CostView: View {
         Section {
             Button { picking = true } label: {
                 HStack {
-                    Text("State").foregroundStyle(.primary)
+                    Text("State")
                     Spacer()
                     Text(data.state(choice.state)?.name ?? choice.state).foregroundStyle(.secondary)
                     Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.secondary)
                 }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityHint("Choose another state")
             Picker("Company", selection: $choice.entity) {
                 ForEach(Entity.allCases) { Text($0.short).tag($0) }
@@ -233,10 +235,15 @@ struct ServiceDetail: View {
                 }
                 Section("First-year bill") {
                     ForEach(offer.lines, id: \.self) { line in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(line.label).font(.subheadline)
-                            Spacer(minLength: 12)
-                            Text(line.usd == 0 ? "Included" : usd(line.usd)).font(.subheadline.monospacedDigit())
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(line.label).font(.subheadline)
+                                Spacer(minLength: 12)
+                                Text(line.included ? "Included" : usd(line.usd)).font(.subheadline.monospacedDigit())
+                            }
+                            if let note = line.note, note != "Included" {
+                                Text(note).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     HStack(alignment: .firstTextBaseline) {
@@ -294,11 +301,13 @@ struct StatePicker: View {
                     dismiss()
                 } label: {
                     HStack {
-                        Text(state.name).foregroundStyle(.primary)
+                        Text(state.name)
                         Spacer()
-                        if state.code == selected { Image(systemName: "checkmark").foregroundStyle(.primary) }
+                        if state.code == selected { Image(systemName: "checkmark") }
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a state")
             .navigationTitle("Choose a state")
